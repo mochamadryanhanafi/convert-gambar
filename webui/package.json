@@ -1,0 +1,11 @@
+{
+  "name": "webp-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Antarmuka web lokal untuk engine libwebp (cwebp, gif2webp, dwebp)",
+  "type": "module",
+  "scripts": {
+    "start": "bun server.js",
+    "start:node": "node server.js"
+  }
+}

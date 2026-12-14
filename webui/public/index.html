@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebP Studio — libwebp</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><path d='M7 11l3 10 3-7 3 7 3-10' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/><circle cx='24' cy='12' r='2.2' fill='white'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M7 11l3 10 3-7 3 7 3-10"/><circle cx="24" cy="12" r="2.2"/></svg>
+      </div>
+      <div>
+        <h1>WebP Studio</h1>
+        <p id="engine" class="muted">Memuat engine…</p>
+      </div>
+    </div>
+    <div class="seg" role="tablist" aria-label="Mode konversi">
+      <button role="tab" data-mode="encode" aria-selected="true">Gambar → WebP</button>
+      <button role="tab" data-mode="decode" aria-selected="false">WebP → PNG/BMP/TIFF…</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="settings">
+      <section class="card">
+        <div class="card-head"><h2><span class="num">1</span> Sumber file</h2>
+          <div class="seg small" role="tablist" aria-label="Sumber">
+            <button role="tab" data-source="upload" aria-selected="true">Upload</button>
+            <button role="tab" data-source="folder" aria-selected="false">Folder lokal</button>
+          </div>
+        </div>
+
+        <div id="srcUpload">
+          <label id="drop" class="drop" tabindex="0">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+            <strong>Tarik & lepas gambar atau folder di sini</strong>
+            <span class="muted" id="dropHint">JPG, PNG, GIF, TIFF, BMP, ICO, WebP, HEIC/AVIF*</span>
+          </label>
+          <div class="row gap">
+            <button class="btn" id="btnPickFiles">Pilih file…</button>
+            <button class="btn" id="btnPickDir">Pilih folder…</button>
+            <input type="file" id="inFiles" multiple hidden>
+            <input type="file" id="inDir" webkitdirectory multiple hidden>
+          </div>
+          <p class="note" id="privacyNote">File diproses di komputer ini oleh engine lokal, tidak dikirim ke internet.</p>
+        </div>
+
+        <div id="srcFolder" hidden>
+          <label class="lbl" for="dirIn">Folder sumber</label>
+          <div class="row"><input id="dirIn" class="grow" placeholder="C:\Foto\kegiatan" spellcheck="false"><button class="btn" data-pick="dirIn">Telusuri…</button></div>
+          <label class="lbl" for="dirOut">Folder output <span class="muted">(kosong = otomatis "&lt;sumber&gt;-webp")</span></label>
+          <div class="row"><input id="dirOut" class="grow" placeholder="otomatis" spellcheck="false"><button class="btn" data-pick="dirOut">Telusuri…</button></div>
+          <div class="checks">
+            <label><input type="checkbox" id="recursive" checked> Sertakan subfolder</label>
+            <label><input type="checkbox" id="keepStructure" checked> Pertahankan struktur folder</label>
+            <label><input type="checkbox" id="skipExisting"> Lewati jika file output sudah ada</label>
+          </div>
+          <button class="btn primary block" id="btnScan">Pindai folder</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2><span class="num">2</span> Profil cepat</h2></div>
+        <div id="profiles" class="chips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2><span class="num">3</span> Opsi engine</h2>
+          <button class="link" id="btnResetOpts" title="Kembalikan semua opsi ke default libwebp">Reset</button>
+        </div>
+        <div id="toolTabs" class="tabs"></div>
+        <div id="opts"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2><span class="num">4</span> Output & proses</h2></div>
+        <div class="grid2">
+          <div>
+            <label class="lbl" for="nameMode">Nama file</label>
+            <select id="nameMode">
+              <option value="replace">foto.jpg → foto.webp</option>
+              <option value="append">foto.jpg → foto.jpg.webp</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl" for="suffix">Akhiran nama</label>
+            <input id="suffix" placeholder="mis. -web" maxlength="40">
+          </div>
+          <div id="gifModeWrap">
+            <label class="lbl" for="gifMode">File GIF</label>
+            <select id="gifMode">
+              <option value="anim">Animasi (gif2webp)</option>
+              <option value="static">Statis, frame pertama (cwebp)</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl" for="concurrency">Proses paralel</label>
+            <input id="concurrency" type="number" min="1" max="16">
+          </div>
+        </div>
+        <div id="fitWrap" class="fitbox">
+          <div class="fit-head">
+            <strong>Batas ukuran maksimal</strong>
+            <span class="muted">gambar statis (cwebp)</span>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="lbl" for="maxKB">Maks per file (KB)</label>
+              <input id="maxKB" type="number" min="1" placeholder="tanpa batas">
+            </div>
+            <div>
+              <label class="lbl" for="minWidth">Lebar minimum (px)</label>
+              <input id="minWidth" type="number" min="16" placeholder="tanpa batas">
+            </div>
+          </div>
+          <label class="lbl" for="fitMode">Strategi agar muat</label>
+          <select id="fitMode">
+            <option value="quality">Kualitas tetap (nilai Kualitas di opsi), perkecil dimensi — paling jernih</option>
+            <option value="near">Lossless → near-lossless → perkecil dimensi</option>
+            <option value="strict">Lossless murni, perkecil dimensi saja</option>
+            <option value="lossy">Lossless → near-lossless → turunkan kualitas (dimensi dipertahankan bila bisa)</option>
+          </select>
+          <p class="note" id="fitNote"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Perintah yang dijalankan</h2></div>
+        <div id="cmd" class="cmd"></div>
+      </section>
+    </aside>
+
+    <section class="queue">
+      <div class="toolbar">
+        <div class="row gap wrap">
+          <button class="btn primary" id="btnStart">▶ Mulai konversi</button>
+          <button class="btn" id="btnStop" hidden>■ Hentikan</button>
+          <button class="btn" id="btnRerun" title="Proses ulang semua file dengan opsi saat ini">↻ Proses ulang semua</button>
+          <button class="btn" id="btnRetry" hidden>Ulangi yang gagal</button>
+          <button class="btn ghost" id="btnClear">Kosongkan</button>
+        </div>
+        <div class="row gap wrap">
+          <button class="btn" id="btnZip">⇩ Unduh ZIP</button>
+          <button class="btn" id="btnExport">Salin ke folder…</button>
+          <button class="btn" id="btnOpen">Buka folder hasil</button>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="bar"><div id="progress"></div></div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="filters row gap">
+        <input id="search" class="grow" placeholder="Cari nama file…" type="search">
+        <select id="filter">
+          <option value="all">Semua status</option>
+          <option value="queued">Antre</option>
+          <option value="done">Selesai</option>
+          <option value="bigger">Hasil lebih besar</option>
+          <option value="error">Gagal</option>
+          <option value="skipped">Dilewati</option>
+        </select>
+      </div>
+
+      <div class="tablewrap">
+        <table id="table">
+          <thead>
+            <tr>
+              <th class="c-thumb"></th><th>File</th><th class="r">Asli</th><th class="r">Hasil</th><th class="r">Hemat</th>
+              <th class="r">Dimensi</th><th class="r">Waktu</th><th>Status</th><th class="c-act"></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+          <p>Belum ada file. Tambahkan gambar lewat panel <strong>Sumber file</strong>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg">
+    <div class="dlg-head">
+      <h3 id="dlgTitle"></h3>
+      <div class="row gap">
+        <div class="seg small" id="viewSeg">
+          <button data-view="slider" aria-selected="true">Geser</button>
+          <button data-view="side" aria-selected="false">Berdampingan</button>
+        </div>
+        <button class="btn ghost" id="dlgClose" aria-label="Tutup">✕</button>
+      </div>
+    </div>
+    <div id="cmpBox" class="cmp"></div>
+    <div id="dlgMeta" class="meta"></div>
+    <details class="log"><summary>Log engine</summary><pre id="dlgLog"></pre></details>
+  </dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
