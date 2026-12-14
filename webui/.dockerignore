@@ -7,4 +7,6 @@ start.bat
 DEPLOY.md
 README.md
 docker-compose.yml
+docker-compose.nodomain.yml
+deploy.sh
 Caddyfile

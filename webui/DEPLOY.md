@@ -22,7 +22,21 @@
 | Batas upload | 1 GB | 50 MB (`MAX_UPLOAD_MB`) |
 | Hasil dihapus otomatis | 24 jam | 60 menit (`JOB_TTL_MIN`) |
 
-## Deploy ke VPS (±15 menit)
+## Deploy cepat dengan `deploy.sh` (disarankan)
+
+```bash
+# di VPS
+git clone <URL-REPO> webp-studio      # atau upload folder repo via scp
+cd webp-studio/webui
+bash deploy.sh
+```
+Script akan: memasang Docker (jika belum), menanyakan domain & username, membuat password acak di `.env` (chmod 600), membuka firewall, build, lalu cek `/healthz`.
+- **Ada domain** → `docker-compose.yml` (Caddy + HTTPS otomatis). Pastikan A record sudah mengarah ke IP VPS.
+- **Tanpa domain** → `docker-compose.nodomain.yml`, akses `http://IP-VPS` (tanpa HTTPS, untuk uji coba saja). Port bisa diganti dengan `PUBLIC_PORT=8080` di `.env`.
+
+Update: `git pull && bash deploy.sh` · Buat ulang konfigurasi: `bash deploy.sh --reset`
+
+## Deploy manual ke VPS (±15 menit)
 
 **Spesifikasi minimum:** 2 vCPU, 2 GB RAM, Ubuntu 22.04/24.04, dan domain/subdomain, misalnya `webp.domainanda.com`.
 
