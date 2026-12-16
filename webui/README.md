@@ -13,7 +13,8 @@ Hentikan dengan **Ctrl+C**.
 ## Fitur
 - **Mode**: Gambar → WebP (cwebp / gif2webp) dan WebP → PNG/BMP/TIFF/PAM/PPM/PGM/YUV (dwebp)
 - **Sumber**: upload (drag & drop file/folder, paste) atau **folder lokal** (pindai rekursif, output ke folder lain, struktur dipertahankan)
-- **Format input**: JPG, PNG, GIF (animasi), TIFF, BMP, ICO, WebP, PNM, plus HEIC/AVIF/JXR jika codec WIC Windows terpasang
+- **Format input**: JPG, PNG, GIF (animasi), TIFF, BMP, ICO, WebP, PNM, **HEIC/HEIF (foto iPhone)**, AVIF/JXR
+  - HEIC di VPS/Docker: otomatis lewat libheif. Di Windows: perlu "HEIF Image Extensions" + "HEVC Video Extensions" (Microsoft Store), atau pasang libheif (`heif-dec`) di PATH / set `HEIF_DEC`
 - **Semua opsi** cwebp/gif2webp/dwebp + profil cepat + pratinjau perintah
 - Proses paralel, hentikan/ulangi, statistik penghematan, perbandingan sebelum/sesudah, ZIP, salin ke folder
 

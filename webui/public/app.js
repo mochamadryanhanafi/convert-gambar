@@ -573,7 +573,9 @@ function setMode(mode) {
   $('#gifModeWrap').hidden = mode !== 'encode';
   syncFitBox();
   $('#dropHint').textContent = mode === 'encode'
-    ? (INFO.features?.wic ? 'JPG, PNG, GIF, TIFF, BMP, ICO, WebP, HEIC/AVIF*' : 'JPG, PNG, GIF, TIFF, WebP, PNM')
+    ? (INFO.features?.wic
+      ? 'JPG, PNG, HEIC/HEIF (foto iPhone)*, GIF, TIFF, BMP, ICO, WebP, AVIF* — *butuh codec Windows'
+      : `JPG, PNG, ${INFO.encodeExt?.includes('.heic') ? 'HEIC/HEIF (foto iPhone), ' : ''}GIF, TIFF, WebP, PNM`)
     : 'File .webp (statis)';
   renderProfiles();
   renderOptions();
