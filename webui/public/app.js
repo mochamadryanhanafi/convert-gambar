@@ -270,9 +270,11 @@ function addFiles(list) {
   if (S.source !== 'upload') return;
   const known = new Set(items.map((i) => `${i.rel}|${i.size}`));
   const all = new Set([...INFO.encodeExt, ...INFO.decodeExt]);
-  let added = 0, ignored = 0;
+  const maxBytes = (INFO.maxUploadMB || 0) * 1048576;
+  let added = 0, ignored = 0, tooBig = 0;
   for (const { file, rel } of list) {
     if (!all.has(extOf(file.name))) { ignored++; continue; }
+    if (maxBytes && file.size > maxBytes) { tooBig++; continue; }
     const r = rel || file.name;
     if (known.has(`${r}|${file.size}`)) continue;
     known.add(`${r}|${file.size}`);
@@ -280,6 +282,7 @@ function addFiles(list) {
     added++;
   }
   renderTable();
+  if (tooBig) toast(`${tooBig} file dilewati: lebih dari ${INFO.maxUploadMB} MB per file`, 'error');
   if (added) toast(`${added} file ditambahkan${ignored ? `, ${ignored} bukan gambar dilewati` : ''}`);
   else if (ignored) toast(`${ignored} file bukan format gambar yang didukung`, 'error');
 }

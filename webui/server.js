@@ -532,13 +532,28 @@ async function sendFile(res, abs, name, download) {
   fs.createReadStream(abs).pipe(res);
 }
 
-async function serveStatic(res, pathname) {
+// Origin publik untuk meta Open Graph (WhatsApp/Telegram butuh URL gambar absolut)
+function publicOrigin(req) {
+  const host = String(req.headers.host || '').toLowerCase().replace(/[^a-z0-9.:\-\[\]]/g, '');
+  const fwd = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const proto = fwd === 'https' || fwd === 'http' ? fwd : (env.PUBLIC_PROTO || 'http');
+  return env.PUBLIC_URL ? env.PUBLIC_URL.replace(/\/+$/, '') : `${proto}://${host}`;
+}
+
+async function serveStatic(res, pathname, req) {
   const rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname.slice(1));
   const abs = path.resolve(PUBLIC, rel);
   if (!abs.startsWith(PUBLIC + path.sep)) throw new HttpError(403, 'Forbidden');
   const st = await fsp.stat(abs).catch(() => null);
   if (!st?.isFile()) throw new HttpError(404, 'Tidak ditemukan');
-  res.writeHead(200, { 'content-type': MIME[extOf(abs)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+  if (rel === 'index.html') {
+    const html = (await fsp.readFile(abs, 'utf8')).replaceAll('%ORIGIN%', publicOrigin(req));
+    res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-cache' });
+    return res.end(req.method === 'HEAD' ? undefined : html);
+  }
+  const cache = rel === 'og-image.jpg' ? 'public, max-age=86400' : 'no-cache';
+  res.writeHead(200, { 'content-type': MIME[extOf(abs)] || 'application/octet-stream', 'cache-control': cache, 'content-length': st.size });
+  if (req.method === 'HEAD') return res.end();
   fs.createReadStream(abs).pipe(res);
 }
 
@@ -588,7 +603,7 @@ async function handle(req, res) {
   // Header khusus: memaksa preflight CORS sehingga situs lain tidak bisa memicu request (CSRF)
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-webp-ui'] !== '1') throw new HttpError(403, 'Request tidak diizinkan');
 
-  if (!p.startsWith('/api/')) return serveStatic(res, p);
+  if (!p.startsWith('/api/')) return serveStatic(res, p, req);
 
   // Fitur yang menyentuh filesystem/desktop server hanya untuk mode lokal
   const folderApi = ['/api/scan', '/api/convert-path', '/api/reset-scan'].includes(p) || p.startsWith('/api/src/');
