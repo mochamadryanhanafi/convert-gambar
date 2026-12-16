@@ -1,0 +1,40 @@
+# VPS + Cloudflare Tunnel: tanpa buka port 80/443, HTTPS dari Cloudflare.
+# Jalankan: docker compose -f docker-compose.tunnel.yml up -d --build
+# Syarat .env: TUNNEL_TOKEN, AUTH_USER, AUTH_PASS, ALLOWED_HOSTS (hostname publik tunnel)
+# Di dashboard Cloudflare (Zero Trust > Networks > Tunnels > Public Hostname):
+#   Service = HTTP  ->  webp:8080
+services:
+  webp:
+    build: .
+    image: webp-studio:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+    expose:
+      - "8080"
+    mem_limit: 2g
+    cpus: 2.0
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on:
+      webp:
+        condition: service_healthy
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN belum diisi di .env}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      options: { max-size: "10m", max-file: "3" }

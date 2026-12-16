@@ -8,5 +8,6 @@ DEPLOY.md
 README.md
 docker-compose.yml
 docker-compose.nodomain.yml
+docker-compose.tunnel.yml
 deploy.sh
 Caddyfile

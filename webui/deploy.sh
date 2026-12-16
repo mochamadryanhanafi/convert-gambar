@@ -26,29 +26,43 @@ $DOCKER compose version >/dev/null 2>&1 || die "Plugin 'docker compose' tidak di
 # 2. .env
 if [ "${1:-}" = "--reset" ] || [ ! -f .env ]; then
   say "Konfigurasi (.env)"
-  read -rp "Domain (kosongkan jika belum punya, akses via IP): " DOMAIN
-  read -rp "Username login [tim]: " AUTH_USER
-  AUTH_USER=${AUTH_USER:-tim}
-  AUTH_PASS=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)
+  TUNNEL_TOKEN=""
+  read -rp "Pakai Cloudflare Tunnel? [y/N]: " USE_TUNNEL
+  if [[ "${USE_TUNNEL,,}" == y* ]]; then
+    read -rp "Hostname publik tunnel (mis. webp.domain.com): " DOMAIN
+    read -rsp "Token tunnel (tidak tampil saat diketik): " TUNNEL_TOKEN; echo
+    [ -n "$TUNNEL_TOKEN" ] || die "Token tunnel kosong."
+  else
+    read -rp "Domain (kosongkan jika belum punya, akses via IP): " DOMAIN
+  fi
+  # Tanpa login (akses langsung). Untuk mengaktifkan login nanti: isi AUTH_USER &
+  # AUTH_PASS di .env, hapus ALLOW_NO_AUTH, lalu jalankan ulang deploy.sh.
   NPROC=$(nproc 2>/dev/null || echo 2)
   {
     echo "# Dibuat oleh deploy.sh — JANGAN commit / share file ini."
     echo "DOMAIN=${DOMAIN}"
-    echo "AUTH_USER=${AUTH_USER}"
-    echo "AUTH_PASS=${AUTH_PASS}"
+    echo "AUTH_USER="
+    echo "AUTH_PASS="
+    echo "ALLOW_NO_AUTH=1"
     echo "ALLOWED_HOSTS=${DOMAIN}"
+    echo "TUNNEL_TOKEN=${TUNNEL_TOKEN}"
     echo "MAX_UPLOAD_MB=50"
     echo "MAX_PROCS=${NPROC}"
     echo "JOB_TTL_MIN=60"
     echo "TIMEOUT_SEC=300"
   } > .env
   chmod 600 .env
-  SHOW_PASS=1
 fi
 set -a; . ./.env; set +a
 
 # 3. Pilih mode
-if [ -n "${DOMAIN:-}" ]; then
+if [ -n "${TUNNEL_TOKEN:-}" ]; then
+  COMPOSE="docker-compose.tunnel.yml"
+  URL="https://${DOMAIN}"
+  PORTS=""   # tunnel keluar dari VPS: tidak perlu buka port 80/443
+  [ -n "${DOMAIN:-}" ] || warn "ALLOWED_HOSTS kosong: isi DOMAIN/ALLOWED_HOSTS di .env dengan hostname tunnel."
+  echo "    Pastikan di dashboard Cloudflare > Tunnels > Public Hostname: Service = HTTP  webp:8080"
+elif [ -n "${DOMAIN:-}" ]; then
   COMPOSE="docker-compose.yml"
   URL="https://${DOMAIN}"
   PORTS="80 443"
@@ -81,12 +95,10 @@ done
 [ "$st" = "healthy" ] || { $DOCKER compose -f "$COMPOSE" logs --tail 40 webp; die "Container belum sehat (status: $st)."; }
 
 say "Selesai! Buka: $URL"
-echo "    Login   : ${AUTH_USER}"
-if [ "${SHOW_PASS:-}" = "1" ]; then
-  echo "    Password: ${AUTH_PASS}"
-  warn "Simpan password ini di tempat aman & bagikan lewat kanal privat saja. Tersimpan juga di .env"
+if [ -n "${AUTH_USER:-}" ]; then
+  echo "    Login   : ${AUTH_USER} (password di file .env)"
 else
-  echo "    Password: lihat file .env"
+  echo "    Login   : tidak ada (akses langsung)"
 fi
 echo
 echo "Perintah harian:"
