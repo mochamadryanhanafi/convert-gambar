@@ -8,9 +8,9 @@ services:
     env_file: .env
     environment:
       HOST: 0.0.0.0
-      PORT: 8080
+      PORT: ${APP_PORT:-8790}
     expose:
-      - "8080"
+      - "${APP_PORT:-8790}"
     mem_limit: 2g
     cpus: 2.0
     read_only: true

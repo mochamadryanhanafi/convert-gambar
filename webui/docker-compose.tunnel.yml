@@ -1,8 +1,8 @@
 # VPS + Cloudflare Tunnel: tanpa buka port 80/443, HTTPS dari Cloudflare.
 # Jalankan: docker compose -f docker-compose.tunnel.yml up -d --build
-# Syarat .env: TUNNEL_TOKEN, AUTH_USER, AUTH_PASS, ALLOWED_HOSTS (hostname publik tunnel)
+# Syarat .env: TUNNEL_TOKEN, ALLOWED_HOSTS (hostname tunnel), ALLOW_NO_AUTH=1 (atau AUTH_USER+AUTH_PASS), APP_PORT
 # Di dashboard Cloudflare (Zero Trust > Networks > Tunnels > Public Hostname):
-#   Service = HTTP  ->  webp:8080
+#   Service = HTTP  ->  webp:8790  (atau nilai APP_PORT di .env)
 services:
   webp:
     build: .
@@ -11,9 +11,9 @@ services:
     env_file: .env
     environment:
       HOST: 0.0.0.0
-      PORT: 8080
+      PORT: ${APP_PORT:-8790}
     expose:
-      - "8080"
+      - "${APP_PORT:-8790}"
     mem_limit: 2g
     cpus: 2.0
     read_only: true

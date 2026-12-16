@@ -46,6 +46,7 @@ if [ "${1:-}" = "--reset" ] || [ ! -f .env ]; then
     echo "ALLOW_NO_AUTH=1"
     echo "ALLOWED_HOSTS=${DOMAIN}"
     echo "TUNNEL_TOKEN=${TUNNEL_TOKEN}"
+    echo "APP_PORT=8790"
     echo "MAX_UPLOAD_MB=50"
     echo "MAX_PROCS=${NPROC}"
     echo "JOB_TTL_MIN=60"
@@ -61,7 +62,7 @@ if [ -n "${TUNNEL_TOKEN:-}" ]; then
   URL="https://${DOMAIN}"
   PORTS=""   # tunnel keluar dari VPS: tidak perlu buka port 80/443
   [ -n "${DOMAIN:-}" ] || warn "ALLOWED_HOSTS kosong: isi DOMAIN/ALLOWED_HOSTS di .env dengan hostname tunnel."
-  echo "    Pastikan di dashboard Cloudflare > Tunnels > Public Hostname: Service = HTTP  webp:8080"
+  echo "    Pastikan di dashboard Cloudflare > Tunnels > Public Hostname: Service = HTTP  webp:${APP_PORT:-8790}"
 elif [ -n "${DOMAIN:-}" ]; then
   COMPOSE="docker-compose.yml"
   URL="https://${DOMAIN}"

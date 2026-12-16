@@ -10,7 +10,7 @@
 		Referrer-Policy "no-referrer"
 		-Server
 	}
-	reverse_proxy webp:8080 {
+	reverse_proxy webp:{$APP_PORT:8790} {
 		transport http {
 			read_timeout 6m
 			write_timeout 6m

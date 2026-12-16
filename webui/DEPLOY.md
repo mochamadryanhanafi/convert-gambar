@@ -41,7 +41,7 @@ Cocok jika domain sudah di Cloudflare. VPS **tidak perlu membuka port 80/443**, 
 
 1. **Dashboard Cloudflare:** Zero Trust → Networks → Tunnels → pilih tunnel → **Public Hostname** → tambah:
    - Hostname: mis. `webp.domainanda.com`
-   - Service: **HTTP** → `webp:8080`
+   - Service: **HTTP** → `webp:8790` (sesuai `APP_PORT` di `.env`)
 2. **Di VPS:** `bash deploy.sh` → jawab **y** untuk "Pakai Cloudflare Tunnel?", isi hostname, lalu tempel token. Token tidak tampil saat diketik dan disimpan di `.env` (chmod 600).
    Manual: isi `TUNNEL_TOKEN`, `AUTH_USER`, `AUTH_PASS`, `ALLOWED_HOSTS` di `.env`, lalu
    ```bash
@@ -107,7 +107,8 @@ Dockerfile ini sudah memenuhi syarat Cloudflare Containers: Linux amd64, port 80
 | Variabel | Default | Fungsi |
 |---|---|---|
 | `HOST` | `127.0.0.1` (Docker: `0.0.0.0`) | Alamat listen |
-| `PORT` | `8787` (Docker: `8080`) | Port |
+| `PORT` | `8787` (lokal) | Port saat dijalankan tanpa Docker |
+| `APP_PORT` | `8790` | Port aplikasi di dalam Docker (tunnel: `webp:APP_PORT`) |
 | `SERVER_MODE` | otomatis | Paksa mode server (`1`) |
 | `AUTH_USER` / `AUTH_PASS` | — | Login web (Basic Auth) |
 | `ALLOW_NO_AUTH` | — | `1` = izinkan tanpa login (hanya jika sudah ada Cloudflare Access/VPN) |
