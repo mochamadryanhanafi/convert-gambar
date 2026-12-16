@@ -18,7 +18,7 @@
 | Aktif jika | `HOST` = 127.0.0.1 (default) | `HOST` bukan loopback, atau `SERVER_MODE=1` |
 | Login | Tidak perlu | **Wajib** (`AUTH_USER`/`AUTH_PASS`), server menolak jalan tanpa login |
 | Folder lokal, Telusuri, Buka folder | ✅ | ❌ dimatikan (berbahaya di server) |
-| Format input | + BMP/ICO/HEIC/AVIF (lewat Windows WIC) | JPG, PNG, GIF, TIFF, WebP, PNM |
+| Format input | + BMP/ICO/HEIC/AVIF (lewat Windows WIC) | JPG, PNG, GIF, TIFF, WebP, PNM, **HEIC/HEIF** (lewat libheif) |
 | Batas upload | 1 GB | 50 MB (`MAX_UPLOAD_MB`) |
 | Hasil dihapus otomatis | 24 jam | 60 menit (`JOB_TTL_MIN`) |
 

@@ -24,7 +24,7 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
 # ---------- tahap 2: runtime ----------
 FROM node:22-bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libjpeg62-turbo libpng16-16 libtiff6 libgif7 \
+ && apt-get install -y --no-install-recommends libjpeg62-turbo libpng16-16 libtiff6 libgif7 libheif-examples \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/ /opt/libwebp/bin/
 WORKDIR /app
@@ -38,6 +38,7 @@ ENV NODE_ENV=production \
     NO_OPEN=1
 USER node
 EXPOSE 8080
+# HEIC: libheif (heif-convert) dari Debian, dipakai server.js untuk dekode HEIC -> PNG
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server.js"]

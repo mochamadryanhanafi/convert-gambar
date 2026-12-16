@@ -39,7 +39,21 @@ const FEATURES = { folder: !SERVER_MODE, desktop: !SERVER_MODE && IS_WIN, wic: I
 const exe = (name) => path.join(BIN, name + (IS_WIN ? '.exe' : ''));
 // Di luar Windows, cwebp tidak punya WIC: BMP/ICO/HEIC/AVIF/JXR/DDS tidak bisa dibaca.
 const WIC_ONLY = ['.bmp', '.dib', '.ico', '.heic', '.heif', '.avif', '.jxr', '.wdp', '.hdp', '.dds'];
-const ENC_EXT = FEATURES.wic ? ENCODE_EXT : ENCODE_EXT.filter((e) => !WIC_ONLY.includes(e));
+// HEIC/HEIF: didekode dulu ke PNG dengan libheif (heif-dec / heif-convert) bila tersedia.
+// Windows tanpa libheif memakai WIC, yang butuh "HEIF Image Extensions" + "HEVC Video Extensions".
+const HEIF_EXTS = ['.heic', '.heif'];
+function findInPath(names) {
+  for (const dir of String(env.PATH || '').split(path.delimiter).filter(Boolean)) {
+    for (const n of names) {
+      const f = path.join(dir, n + (IS_WIN ? '.exe' : ''));
+      try { if (fs.statSync(f).isFile()) return f; } catch {}
+    }
+  }
+  return '';
+}
+const HEIF_DEC = env.HEIF_DEC || findInPath(['heif-dec', 'heif-convert']);
+FEATURES.heic = Boolean(HEIF_DEC) || IS_WIN;
+const ENC_EXT = ENCODE_EXT.filter((e) => FEATURES.wic || !WIC_ONLY.includes(e) || (HEIF_DEC && HEIF_EXTS.includes(e)));
 
 // Batasi jumlah proses engine yang berjalan bersamaan (melindungi CPU/RAM server).
 let active = 0;
@@ -96,6 +110,21 @@ function run(tool, args) {
         });
       });
   }));
+}
+
+// Dekode HEIC/HEIF -> PNG (lossless) di folder sementara sendiri.
+async function decodeHeif(input) {
+  const dir = path.join(TMP, `heif-${crypto.randomUUID()}`);
+  await fsp.mkdir(dir, { recursive: true });
+  const out = path.join(dir, 'img.png');
+  const r = await withSlot(() => new Promise((resolve) => {
+    execFile(HEIF_DEC, [input, out], { windowsHide: true, timeout: TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024 },
+      (err, stdout, stderr) => resolve({ ok: !err, out: `${stdout || ''}${stderr || ''}`.trim(), killed: !!err?.killed }));
+  }));
+  // File berisi beberapa gambar ditulis sebagai img-1.png, img-2.png, ...: pakai gambar pertama.
+  const files = (await fsp.readdir(dir).catch(() => [])).filter((f) => f.endsWith('.png')).sort();
+  const png = files.includes('img.png') ? 'img.png' : files[0];
+  return { ok: r.ok && Boolean(png), png: png ? path.join(dir, png) : null, dir, out: r.out, killed: r.killed };
 }
 
 async function webpHeader(abs) {
@@ -332,6 +361,19 @@ async function convertCore(srcAbs, srcName, opts) {
     input = tmpIn;
   }
 
+  let heifDir = null;
+  if (p.tool === 'cwebp' && HEIF_DEC && HEIF_EXTS.includes(ext)) {
+    const d = await decodeHeif(input);
+    heifDir = d.dir;
+    if (!d.ok) {
+      if (tmpIn) fsp.unlink(tmpIn).catch(() => {});
+      fsp.rm(heifDir, { recursive: true, force: true }).catch(() => {});
+      const error = d.killed ? 'Waktu proses habis' : `Gagal membaca HEIC: ${errorSummary(d.out) || 'file rusak / tidak didukung'}`;
+      return { status: 'error', error, tool: 'heif-dec', log: d.out.slice(-6000) };
+    }
+    input = d.png;
+  }
+
   const fitMode = p.tool === 'cwebp' && opts.app.maxKB > 0;
   // Pada mode batas ukuran, opsi lossless/target bawaan diatur ulang oleh strategi.
   const baseArgs = fitMode
@@ -356,6 +398,7 @@ async function convertCore(srcAbs, srcName, opts) {
     else a = await runOnce();
   } finally {
     if (tmpIn) fsp.unlink(tmpIn).catch(() => {});
+    if (heifDir) fsp.rm(heifDir, { recursive: true, force: true }).catch(() => {});
   }
   const { r, tmpOut, toolArgs } = a;
 
@@ -365,7 +408,10 @@ async function convertCore(srcAbs, srcName, opts) {
   if (fit) log = `Strategi batas ${fit.limitKB} KB:\n${fit.attempts.map((t, i) => `  ${i + 1}. ${t.label} → ${t.ok ? `${(t.size / 1024).toFixed(1)} KB` : 'gagal'}`).join('\n')}\n\n${log}`;
 
   if (!a.ok) {
-    const error = r.killed ? 'Waktu proses habis' : r.spawnError ? `Tidak bisa menjalankan ${p.tool}: ${r.spawnError}` : errorSummary(r.out);
+    let error = r.killed ? 'Waktu proses habis' : r.spawnError ? `Tidak bisa menjalankan ${p.tool}: ${r.spawnError}` : errorSummary(r.out);
+    if (IS_WIN && !HEIF_DEC && HEIF_EXTS.includes(ext) && !r.killed) {
+      error = 'HEIC tidak terbaca: pasang "HEVC Video Extensions" (dan "HEIF Image Extensions") dari Microsoft Store, lalu jalankan ulang';
+    }
     return { status: 'error', error, tool: p.tool, cmd, log, ms: r.ms };
   }
 

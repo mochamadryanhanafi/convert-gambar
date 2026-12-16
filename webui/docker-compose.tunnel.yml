@@ -12,6 +12,7 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: ${APP_PORT:-8790}
+      PUBLIC_PROTO: https
     expose:
       - "${APP_PORT:-8790}"
     mem_limit: 2g
